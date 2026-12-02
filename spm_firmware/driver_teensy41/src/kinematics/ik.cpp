@@ -1,9 +1,7 @@
 #include "ik.h"
 #include <math.h>
 
-// ─── Internal helpers ──────────────────────────────────────
-
-// Rotation matrices — paper convention
+// rotation matrices; cruz-reyes et al. convention
 static void Rx(float a, float R[3][3]) {
     R[0][0]=1;  R[0][1]=0;        R[0][2]=0;
     R[1][0]=0;  R[1][1]=cosf(a);  R[1][2]=-sinf(a);
@@ -22,7 +20,7 @@ static void Rz(float a, float R[3][3]) {
     R[2][0]=0;        R[2][1]=0;        R[2][2]=1;
 }
 
-// 3x3 matrix multiply: out = A * B
+// out = A * B
 static void mat_mul(float A[3][3], float B[3][3], float out[3][3]) {
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 3; j++) {
@@ -41,7 +39,7 @@ static void mat_vec(float M[3][3], float v[3], float out[3]) {
     }
 }
 
-// Rotation matrix R = Rx(roll) * Ry(pitch) * Rz(yaw) — paper convention
+// R = Rx(roll) * Ry(pitch) * Rz(yaw) cruz-reyes et al. convention
 static void rotation_matrix(float roll, float pitch, float yaw, float R[3][3]) {
     float Rx_[3][3], Ry_[3][3], Rz_[3][3], tmp[3][3];
     Rx(yaw,  Rx_);
@@ -51,8 +49,8 @@ static void rotation_matrix(float roll, float pitch, float yaw, float R[3][3]) {
     mat_mul(tmp, Rz_, R);
 }
 
-// Home configuration platform joint vectors
-// vi_home[i] = [cos(eta_i)*sin(beta), sin(eta_i)*sin(beta), cos(beta)]
+// home configuration platform joint vectors
+// vi_home[i] = [cos(eta_i)*sin(beta), sin(eta_i)*sin(beta), -cos(beta)] !!!!FLIPPED CONVENTION (cos(beta) -> -cos(beta))
 static void get_vi_home(float beta, float vi_home[3][3]) {
     for (int i = 0; i < 3; i++) {
         float eta_i = 2.0f * i * M_PI / 3.0f;
@@ -62,10 +60,9 @@ static void get_vi_home(float beta, float vi_home[3][3]) {
     }
 }
 
-// ─── Branch tracking ───────────────────────────────────────
-// Persistent previous joint angles for continuity
+// track previous thetas to maintain branch continuity
 static float _prev_thetas[3] = {
-    1.0472f,   // joint homes = 60 deg (validated in Python)
+    1.0472f,   // joint homes = 60 deg (V2: 60 deg, V1: 90 deg)
     1.0472f,
     1.0472f
 };
@@ -78,14 +75,13 @@ void ik_reset_home() { // RESET TO 60 FOR V2, 90 FOR V1
     _initialized = true;
 }
 
-// ─── Inverse Kinematics ────────────────────────────────────
 IKResult ik(float roll, float pitch, float yaw) {
     IKResult result;
     result.valid = false;
 
     if (!_initialized) ik_reset_home();
 
-    // Build rotation matrix
+    // build rotation matrix
     float R[3][3];
     rotation_matrix(roll, pitch, yaw, R);
 
@@ -97,7 +93,7 @@ IKResult ik(float roll, float pitch, float yaw) {
     }
     Serial.println();
 
-    // Home platform joint vectors
+    // home platform joint vectors
     float vi_home[3][3];
     get_vi_home(BETA, vi_home);
 
@@ -112,7 +108,7 @@ IKResult ik(float roll, float pitch, float yaw) {
         float vi[3];
         mat_vec(R, vi_home[i], vi);
 
-        // Coefficients A, B, C
+        // get A, B, C 
         float ce = cosf(eta_i);
         float se = sinf(eta_i);
 
@@ -120,7 +116,7 @@ IKResult ik(float roll, float pitch, float yaw) {
         float B = sa1 * (se * vi[0] - ce * vi[1]);
         float C = cos_a2 + ca1 * vi[2];
 
-        // Quadratic: (C+A)*t^2 - 2*B*t + (C-A) = 0
+        // (C+A)*t^2 - 2*B*t + (C-A) = 0
         float qa = C + A;
         float qb = -2.0f * B;
         float qc = C - A;
@@ -128,7 +124,7 @@ IKResult ik(float roll, float pitch, float yaw) {
         float discriminant = qb*qb - 4.0f*qa*qc;
 
         if (discriminant < 0.0f) {
-            // No real solution — outside workspace
+            // no real solution exists for this configuration
             Serial.println("[WARN] IK failed — discriminant < 0");
             return result;
 
@@ -137,18 +133,19 @@ IKResult ik(float roll, float pitch, float yaw) {
         float theta_i;
 
         if (fabsf(qa) < 1e-8f) {
-            // Degenerate case — linear equation
+            // degenerate case
             if (fabsf(qb) < 1e-8f) return result;
             float t = -qc / qb;
             float s = 2.0f*t / (1.0f + t*t);
             float c = (1.0f - t*t) / (1.0f + t*t);
             theta_i = atan2f(s, c);
-        } else {
+        } 
+        else {
             float sq = sqrtf(discriminant);
             float t1 = (-qb + sq) / (2.0f * qa);
             float t2 = (-qb - sq) / (2.0f * qa);
 
-            // Convert to angles via atan2 (full quadrant)
+            // convert to angles
             float s1 = 2.0f*t1 / (1.0f + t1*t1);
             float c1 = (1.0f - t1*t1) / (1.0f + t1*t1);
             float theta_t1 = atan2f(s1, c1);
@@ -157,12 +154,12 @@ IKResult ik(float roll, float pitch, float yaw) {
             float c2 = (1.0f - t2*t2) / (1.0f + t2*t2);
             float theta_t2 = atan2f(s2, c2);
 
-            // Branch continuity — normalize deltas to (-pi, pi)
-            // accumulate onto prev_theta for continuous tracking
+            // normalize deltas to (-pi, pi)
+            // accumulate onto prev_theta for continuous branch tracking
             float delta1 = theta_t1 - _prev_thetas[i];
             float delta2 = theta_t2 - _prev_thetas[i];
 
-            // Normalize to (-pi, pi)
+            // normalize to (-pi, pi)
             auto normalize = [](float a) -> float {
                 a = fmodf(a + M_PI, 2.0f * M_PI);
                 if (a < 0.0f) a += 2.0f * M_PI;
@@ -172,7 +169,7 @@ IKResult ik(float roll, float pitch, float yaw) {
             delta1 = normalize(delta1);
             delta2 = normalize(delta2);
 
-            // Pick smallest delta, accumulate
+            // pick smallest delta, accumulate
             if (fabsf(delta1) < fabsf(delta2)) {
                 theta_i = _prev_thetas[i] + delta1;
             } else {

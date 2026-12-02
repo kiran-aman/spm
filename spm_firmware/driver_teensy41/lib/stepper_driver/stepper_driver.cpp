@@ -1,6 +1,5 @@
 #include "stepper_driver.h"
 
-// Stepper instances — STEP pin, DIR pin
 Stepper s1(MOT1_STEP_PIN, MOT1_DIR_PIN);
 Stepper s2(MOT2_STEP_PIN, MOT2_DIR_PIN);
 Stepper s3(MOT3_STEP_PIN, MOT3_DIR_PIN);

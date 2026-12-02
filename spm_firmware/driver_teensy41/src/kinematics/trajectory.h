@@ -28,5 +28,5 @@ private:
     // cubic polynomial trajectory generation
     float _cubic(float q_start, float q_end, float s) const;
 
-    // ----> ADD TRAPEZOIDAL VELOCITY TRAJECTORY GEN <-----
+    // ******ADD TRAPEZOIDAL VELOCITY TRAJECTORY GEN?
 };

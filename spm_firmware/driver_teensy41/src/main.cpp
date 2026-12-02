@@ -12,8 +12,8 @@ static constexpr float    CTRL_DT   = 1.0f / CTRL_HZ;
 static uint32_t _last_ctrl_us = 0;
 
 static constexpr float KP = 0.1f; // 0.75f
-// constexpr float KD = 0.3f;   // starting point — see tuning note below
-constexpr float KD = 0.1f;   // starting point — see tuning note below
+// constexpr float KD = 0.3f;
+constexpr float KD = 0.1f;
 static float _prev_error_deg[4] = {0.0f, 0.0f, 0.0f, 0.0f};   // add next to _prev_target_deg
 
 static uint32_t _dbg_tick = 0;
@@ -22,7 +22,7 @@ static uint32_t _dbg_tick = 0;
 static TrajectoryInterpolator traj;
 static bool traj_running = false;
 static RPY  current_rpy  = {0.0f, 0.0f, 0.0f};
-static float _prev_target_deg[4] = {60.0f, 60.0f, 60.0f, 60.0f};
+static float _prev_target_deg[4] = {60.0f, 60.0f, 60.0f, 60.0f}; // 60 FOR V2, 90 FOR V1
 static float max_following_error[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 
 static int timer = 0;
@@ -32,7 +32,7 @@ void setup() {
     while (!Serial && millis() < 3000);
     delay(1000);
 
-    Serial.println("\n=== 3-RRR SPM Firmware ===\n");
+    Serial.println("\nstarting\n");
 
     tmc_init_all();
     encoder_init_all();
@@ -49,7 +49,6 @@ void setup() {
     Serial.println("ready");
 }
 
-// ─── Control loop ─────────────────────────────────────────
 static void control_loop() {
     if (!traj_running) return;
 
@@ -97,13 +96,12 @@ static void control_loop() {
         float target_deg  = degrees(result.theta[i-1]);
         float delta_deg   = target_deg - _prev_target_deg[i];
 
-        // proportional term
+        // kp
         float actual_deg  = encoder_joint_degrees(i) + HOME_ANGLE;
         float error_deg   = target_deg - actual_deg;
         delta_deg += KP * error_deg;
 
-        // derivative term — damps velocity mismatch, helps faster trajectories
-        // track more tightly without needing to raise KP (which risks overshoot)
+        // kd
         float d_error_deg = error_deg - _prev_error_deg[i];
         delta_deg += KD * d_error_deg;
         _prev_error_deg[i] = error_deg;
@@ -112,10 +110,8 @@ static void control_loop() {
         float speed_hz = delta_deg * STEPS_PER_DEG * CTRL_HZ;
 
 
-        // clamp min speed to avoid stalling; ts4 doesn't like 0.0 async rotation speed
+        // clamp min speed to avoid stalling; ts4 doesn't like 0.0 async rotation speed ****this sucks
         constexpr float MIN_SPEED_HZ = 5.0f;
-        // Deadband: below this, the requested motion is smaller than one floor-speed
-        // tick can resolve anyway — don't force movement at all in that case.
         constexpr float DEADBAND_HZ = 0.5f;  // tune: comfortably smaller than MIN_SPEED_HZ
 
         float clamped_speed_hz;
@@ -249,8 +245,7 @@ void loop() {
             }
 
             case 'v': {
-                // IK validation — print joint angles along pitch trajectory
-                // compare against Python output
+                // compare against python output
                 ik_reset_home();
                 float t_f = 2.0f;
                 int N = 200;

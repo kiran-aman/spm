@@ -6,7 +6,10 @@
 #define BETA    1.22173f // 70 deg -> rad
 #define HOME_ANGLE 60.0f // home position angle in degrees
 
-// motion transmission constants
+// motion transmission constants (V2 currently)
+// V1: 9T:16T
+// V2: 40T:60T
+// V3: 1:1 :)
 #define TEETH_INPUT     40
 #define TEETH_OUTPUT    60
 #define GEAR_RATIO      (60.0f/40.0f)
