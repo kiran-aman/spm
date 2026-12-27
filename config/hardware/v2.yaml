@@ -1,0 +1,34 @@
+# v2 hardware configuration
+# si units (m, kg, s , N, Nm), and degrees
+# kinematic frame -> 
+
+# ------------> kinematic constants especially used in derived models
+kinematics:
+  alpha1_deg: 50.0
+  alpha2_deg: 54.566
+  beta_deg: 70.0
+
+geometry:
+  rho: 0.100
+  pivot_offset: null # used in coordinate free formulation
+
+# --------------> hardware constants
+transmission:
+  teeth_input: 40
+  teeth_output: 60
+
+actuator: # this is taken direct from the product page
+  motor: 17HS15-1504D-E1K
+  steps_per_rev: 200
+  microsteps: 16
+  rated_current: 1.5 # amps
+  run_current_rms: 1.0 
+  holding_torque: 0.42 # Nm (MOTOR SIDE, not output side)
+  max_speed: 20000 # steps per second (MOTOR SIDE)
+  max_accel: 100000 # steps per second^2 (MOTOR SIDE)
+  rotor_inertia: 5.4e-6
+  joint_damping: 0.001
+  model_step_loss: true
+
+encoder:
+  cpr: 4000 # ON MOTOR SHAFT

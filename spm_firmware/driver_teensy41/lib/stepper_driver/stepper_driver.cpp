@@ -50,21 +50,21 @@ void stepper_restart_rotation(uint8_t motor) {
     switch (motor) {
         case 1: 
             if(!stepper1_running) {
-                Serial.println("[CTRL] restarting motor 1 rotation...");
+                Serial.println("restarting motor 1 rotation...");
                 s1.rotateAsync();
                 stepper1_running = true;
             }
             break;
         case 2: 
             if(!stepper2_running) {
-                Serial.println("[CTRL] restarting motor 2 rotation...");
+                Serial.println("restarting motor 2 rotation...");
                 s2.rotateAsync();
                 stepper2_running = true;
             }
             break;
         case 3: 
             if(!stepper3_running) {
-                Serial.println("[Ctril] restarting motor 3");
+                Serial.println("restarting motor 3");
                 s3.rotateAsync();
                 stepper3_running = true;
             }
@@ -101,7 +101,7 @@ void stepper_stop_rotation(uint8_t motor) {
 }
 
 void steppers_start_rotation() {
-    Serial.println("[CTRL] starting steppers rotation...");
+    Serial.println("starting steppers rotation...");
     steppers_running = true;
     
     s1.overrideSpeed(0.1f);
@@ -114,7 +114,7 @@ void steppers_start_rotation() {
 }
 
 void steppers_end_rotation() {
-    Serial.println("[CTRL] stopping steppers rotation...");
+    Serial.println("stopping steppers rotation...");
     steppers_running = false;
     stepper1_running = false;
     stepper2_running = false;
@@ -181,13 +181,13 @@ int32_t stepper_position(uint8_t motor) {
 void stepper_print_status(uint8_t motor) {
     switch (motor) {
         case 1: 
-            Serial.printf("[MOTOR 1] pos=%d, target=%d, running=%d\n", s1.getPosition(), target[0], stepper1_running);
+            Serial.printf("motor 1: pos=%d, target=%d, running=%d\n", s1.getPosition(), target[0], stepper1_running);
             break;
         case 2: 
-            Serial.printf("[MOTOR 2] pos=%d, target=%d, running=%d\n", s2.getPosition(), target[1], stepper2_running);
+            Serial.printf("motor2: pos=%d, target=%d, running=%d\n", s2.getPosition(), target[1], stepper2_running);
             break;
         case 3: 
-            Serial.printf("[MOTOR 3] pos=%d, target=%d, running=%d\n", s3.getPosition(), target[2], stepper3_running);
+            Serial.printf("motor 3: pos=%d, target=%d, running=%d\n", s3.getPosition(), target[2], stepper3_running);
             break;
     }
 }

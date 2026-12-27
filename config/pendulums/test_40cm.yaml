@@ -1,0 +1,8 @@
+# test configuration for a 40cm pendulum; all values are placeholders
+
+length: 0.40 # 40 cm; pivot center (on platform joint to tip center)
+rod_mass: 0.05 # kg
+rod_radius: 0.004 # m
+tip_mass: 0.10 
+tip_radius: 0.015
+pivot_damping: 0.0005 # spherical joint viscous friction (get this from product page)

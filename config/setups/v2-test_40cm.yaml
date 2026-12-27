@@ -1,0 +1,38 @@
+# setup: v2 to test_40cm pendulum (this is a test setup, all values are placeholders)
+# setups encapsulate a hardware generation (v2) + a pendulum configuration (test_40cm) + experiment configuration
+# overrides allow changes to individual parameters easily
+
+hardware: v2
+pendulum: test_40cm
+hardware_overrides: {} # change config params of v2 or test_40cm
+pendulum_overrides: {}
+
+control:
+  control_rate: 100 # control loop rate
+  command_mode: joint_velocity # matches teensystep implementation (this will likely change to torque control in the future)
+
+sensors: # these are simulated sensors, which is why they live here instead of in hardware configs
+  platform_imu: # bno085 
+    enabled: true
+    sample_rate: 100
+    noise_orientation: 0.5 # orientation noise
+  optitrack:
+    enabled: true
+    sample_rate: 120
+    noise_position: 0.0002 # position noise
+    dropout_probability: 0.01 # probability of dropout per sample
+
+latency:
+  sensor_to_controller: 0.0005 # seconds
+  controller_to_actuator: 0.0005
+  jitter: 0.0005
+
+safety: # parameters for navigating type 1 & 2 singularities
+  type1_margin_min: 0.2 # minimum margin for type 1 singularity
+  inv_condition_min: 0.10 # minimum margin for type 2 singularity (inverse condition number)
+
+sim:
+  timestep: 0.0005
+  gravity: 9.81
+  solver: Newton
+  model_step_loss: true # should actuators (steppers) lag but not skip steps?
