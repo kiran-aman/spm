@@ -28,7 +28,6 @@ actuator: # this is taken direct from the product page
   max_accel: 100000 # steps per second^2 (MOTOR SIDE)
   rotor_inertia: 5.4e-6
   joint_damping: 0.001
-  model_step_loss: true
 
 encoder:
   cpr: 4000 # ON MOTOR SHAFT
